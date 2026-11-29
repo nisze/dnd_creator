@@ -165,7 +165,7 @@ function htmlEtapaAtributos() {
 function pendenciasGerais() {
     const l = [];
     const nomes = { raca: ['Raça', 0], classe: ['Classe', 5], antecedente: ['Antecedente', 3] };
-    ['raca', 'classe', 'antecedente'].forEach(cat => { const filtro = cat === 'classe' ? (c => !ehEscolhaDeSubclasse(c)) : null; escolhasPendentes(cat, filtro).forEach(p => l.push({ rot: `${nomes[cat][0]}: ${nomeDe(p.c.node)} (${p.feitas}/${p.limite})`, etapa: nomes[cat][1] })); });
+    ['raca', 'classe', 'antecedente'].forEach(cat => { const filtro = cat === 'classe' ? (c => !ehEscolhaDeSubclasse(c)) : null; escolhasPendentes(cat, filtro).forEach(p => l.push({ rot: `${nomes[cat][0]}: ${nomeDe(p.c.node)} (${p.feitas}/${p.limite})`, etapa: nomes[cat][1], alvo: 'bloco-' + p.c.id })); });
     const sub = subclasseInfo(); if (sub && sub.liberada && !selecaoDe('classe', sub.escolha.id).length) l.push({ rot: 'Subclasse não escolhida', etapa: 2 });
     return l;
 }
@@ -181,7 +181,7 @@ function htmlEtapaEscolhas() {
 }
 function htmlResumoPendencias(pend) {
     if (!pend.length) return '<div class="aviso info"><b>Tudo definido</b>Não há escolhas pendentes. Você pode continuar.</div>';
-    return `<div class="aviso erro"><b>Ainda falta decidir</b><ul style="margin:.3rem 0 0 1rem;padding:0">${pend.map(p => `<li>${esc(p.rot)} <button type="button" class="link" onclick="UI.irEtapa(${p.etapa})">${p.etapa === 5 ? 'abaixo' : 'ir para a etapa'}</button></li>`).join('')}</ul></div>`;
+    return `<div class="aviso erro"><b>Ainda falta decidir</b><ul style="margin:.3rem 0 0 1rem;padding:0">${pend.map(p => `<li>${esc(p.rot)} <button type="button" class="link" onclick="UI.irPendencia(${p.etapa}, '${p.alvo || ''}')">${p.etapa === ui.etapa ? 'ir até lá' : 'ir para a etapa'}</button></li>`).join('')}</ul></div>`;
 }
 
 // ---- Revisão ----

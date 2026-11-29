@@ -84,9 +84,9 @@ function pendenciasEquipamento() {
     equipInicialSincronizar(); const cfg = db.equipInicial[charState.classe.id]; if (!cfg) return p;
     cfg.grupos.forEach((g, gi) => {
         const e = ei.escolhas[gi] || {};
-        if (g.escolha && e.op === undefined) { p.push({ rot: `Equipamento inicial: escolha uma opção no grupo ${gi + 1}`, etapa: 5, gi }); return; }
+        if (g.escolha && e.op === undefined) { p.push({ rot: `Equipamento inicial: escolha uma opção no grupo ${gi + 1}`, etapa: 5, gi, alvo: 'eq-grupo-' + gi }); return; }
         const op = g.opcoes[g.escolha ? e.op : 0]; if (!op) return;
-        op.itens.forEach((it, ii) => { if (it.ref || it.tipo === 'texto') return; const feitos = ((e.picks || {})[ii] || []).length; if (feitos < it.qtd) p.push({ rot: `Equipamento inicial: ${it.rotulo || 'arma'} (${feitos}/${it.qtd})`, etapa: 5, gi }); });
+        op.itens.forEach((it, ii) => { if (it.ref || it.tipo === 'texto') return; const feitos = ((e.picks || {})[ii] || []).length; if (feitos < it.qtd) p.push({ rot: `Equipamento inicial: ${it.rotulo || 'arma'} (${feitos}/${it.qtd})`, etapa: 5, gi, alvo: 'eq-grupo-' + gi }); });
     });
     return p;
 }
@@ -121,7 +121,7 @@ function htmlEquipamento() {
         } else {
             cfg.grupos.forEach((g, gi) => {
                 const e = ei.escolhas[gi] || {};
-                h += `<div class="bloco" style="margin:.4rem 0"${pendEq.has(gi) ? ' data-pendente' : ''}>`;
+                h += `<div class="bloco" id="eq-grupo-${gi}" style="margin:.4rem 0"${pendEq.has(gi) ? ' data-pendente' : ''}>`;
                 g.opcoes.forEach((op, oi) => {
                     const lib = opcaoLiberada(op, P), sel = g.escolha ? e.op === oi : true;
                     h += `<div style="${lib ? '' : 'opacity:.55'}">${g.escolha ? `<label><input type="radio" name="eq-g${gi}" ${sel ? 'checked' : ''} ${lib ? '' : 'disabled'} onchange="UI.equipOpcao(${gi}, ${oi})"> ${esc(rotuloEq(op.rotulo))}${lib ? '' : ' <small class="motivo">(exige proficiência)</small>'}</label>` : `- ${esc(rotuloEq(op.rotulo))}`}`;

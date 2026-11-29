@@ -304,6 +304,10 @@ const UI = {
     novo() { UI.subirAbortar(); novoPersonagem(); renderTudo(); },
     telaPersonagens() { UI.subirAbortar(); ui.tela = 'personagens'; ui.confirmar = null; renderTudo(); },
     inicio() { UI.subirAbortar(); ui.tela = 'inicio'; ui.confirmar = null; renderTudo(); window.scrollTo(0, 0); },
+    irPendencia(etapa, alvo) {
+        if (etapa !== ui.etapa) { UI.irEtapa(etapa); if (alvo) setTimeout(() => { const el = porId(alvo); if (el) rolarEDestacar(el); }, 50); return; }
+        const el = alvo && porId(alvo); if (el) rolarEDestacar(el);
+    },
     irEtapa(i) { if (i <= ui.maxEtapa) { ui.etapa = i; ui.msgs = []; ui.foco = {}; ui.subFixo = null; ui.focoTalento = {}; renderTudo(); window.scrollTo(0, 0); } },
     voltar() { if (ui.etapa > 0) UI.irEtapa(ui.etapa - 1); },
     continuar() {
