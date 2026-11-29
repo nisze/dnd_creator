@@ -333,7 +333,7 @@ function _htmlLateralFicha() {
         <div class="pers-info"><b>${_t(charState.nomePersonagem) || 'Sem nome'}</b><span class="pers-raca">${_t(nomeDe(charState.raca))}</span><span class="pers-classes">${classes}</span></div></div>
         <div class="f-xp" title="Pontos de experiência"><span class="f-xp-barra"><i style="width:${pct}%"></i></span><small>XP ${_numBR(xp ? xp.xp : 0)}${prox ? ' / ' + _numBR(prox) : ''}</small></div>
         <div class="pers-div"></div>
-        <div class="acoes"><button type="button" class="abrir${xp && xp.pode ? ' destaque' : ''}" onclick="UI.subirAbrir()">${ICO_PERS.d20}Subir de nível</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.imprimirFicha()">${ICO_PERS.livro}Imprimir ficha</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.editar(ui.idSalvo)">${ICO_PERS.pena}Editar personagem</button></div></div>
+        <div class="acoes"><button type="button" class="abrir${xp && xp.pode ? ' destaque' : ''}" onclick="UI.subirAbrir()">${ICO_PERS.d20}Subir de nível</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.viva()">${ICO_PERS.d20}Ficha ao vivo</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.imprimirFicha()">${ICO_PERS.livro}Imprimir ficha</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.editar(ui.idSalvo)">${ICO_PERS.pena}Editar personagem</button></div></div>
     <nav class="ficha-nav" aria-label="Seções da ficha">${_ABAS_FICHA.map(([k, r]) => `<button type="button" class="${ui.fichaJanela === k ? 'ativa' : ''}" onclick="UI.fichaAba('${k}')">${_ICO_ABA[k]}${r}</button>`).join('')}</nav>
     <div class="ficha-extra"><label class="aj-opcao"><input type="checkbox" ${ui.fichaSemFundo ? 'checked' : ''} onchange="UI.fichaFundo(this.checked)"> Economizar tinta (sem fundo de pergaminho)</label>
     <button type="button" class="sec mini" onclick="UI.telaPersonagens()">Meus personagens</button></div>`;
@@ -393,8 +393,8 @@ function _persistirFicha() {
     const ajm = porId('f-aj-magicos'); if (ajm) ajm.innerHTML = _htmlAjusteMagicos();
     const lat = porId('ficha-lateral'); if (lat) lat.innerHTML = _htmlLateralFicha();
     const dica = porId('f-xp-dica'); if (dica) dica.textContent = htmlDicaXP();
-    porId('ficha-previa').innerHTML = htmlPaginasFicha();
-    ajustarTextosFicha();
+    const prev = porId('ficha-previa'); if (prev) { prev.innerHTML = htmlPaginasFicha(); ajustarTextosFicha(); }
+    const viva = porId('viva-tela'); if (viva) viva.outerHTML = htmlTelaViva();
 }
 let _tmrFicha = null;
 // Loja aberta a partir da ficha: janela com a loja inteira; as compras saem das moedas da ficha.

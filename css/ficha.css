@@ -333,3 +333,60 @@ html[lang="en"] .eqp .f-texto.estoura::after { content: "continues on the next p
     .fj-corpo { padding: .3rem .7rem .8rem; }
     .aj-campo.larga { flex-basis: 100%; }
 }
+
+/* Ficha ao vivo (celular primeiro) */
+.viva-tela { max-width: 640px; margin: 0 auto; padding: .6rem; display: grid; gap: .7rem; }
+.viva-tela h2 { margin: 0; } .viva-tela h3 { margin: 0 0 .5rem; font-size: 1rem; color: var(--ouro-claro); } .viva-tela h4 { margin: .7rem 0 .2rem; color: var(--suave); }
+.vv-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.vv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.vv-stats div { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: .4rem; text-align: center; }
+.vv-stats small { display: block; color: var(--suave); } .vv-stats b { font-size: 1.15rem; }
+.vv-bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; padding: .7rem; }
+.vv-pv-num { display: flex; align-items: baseline; gap: .4rem; } .vv-pv-num b { font-size: 2.2rem; } .vv-pv-num em { color: var(--ouro-claro); font-style: normal; }
+.vv-barra { height: 10px; background: var(--fundo2); border-radius: 6px; overflow: hidden; margin: .3rem 0 .6rem; } .vv-barra i { display: block; height: 100%; background: var(--ok); }
+.vv-pv-acoes { display: flex; gap: .4rem; } .vv-pv-acoes input { flex: 1; min-width: 0; }
+.vv-pv-acoes button, .vv-descansos button { min-height: 44px; }
+.vv-descansos { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.vv-linha { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .4rem; }
+.vv-linha input { width: 5.5rem; }
+.vv-cxs { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; align-items: center; }
+.vv-cx { width: 40px; height: 40px; padding: 0; border: 2px solid var(--ouro-claro); background: transparent; border-radius: 6px; }
+.vv-cx.usada { background: var(--borda); border-color: var(--borda); }
+.vv-moedas { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; } .vv-moedas label { display: grid; gap: .2rem; text-align: center; } .vv-moedas input { width: 100%; min-width: 0; }
+.vv-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.vv-lista > li:not(.vv-item) { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .25rem 0; border-bottom: 1px solid var(--borda); }
+.vv-lista small { color: var(--suave); }
+.vv-sv { grid-template-columns: 1fr 1fr; } .vv-sv li { border: 0 !important; justify-content: flex-start !important; }
+.vv-sv li b { flex: 1; }
+.vv-tg { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px; background: transparent; border: 0; border-bottom: 1px solid var(--borda); border-radius: 0; color: inherit; text-align: left; }
+.vv-tg b { flex: 1; } .vv-bn { font-weight: 700; min-width: 2.2rem; text-align: right; }
+.vv-det { padding: .3rem .4rem .6rem; color: var(--texto2); } .vv-det p { margin: .2rem 0; }
+.vv-pt { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ouro-claro); flex: none; } .vv-pt.prof { background: var(--ouro-claro); } .vv-pt.esp { background: var(--ouro-claro); box-shadow: 0 0 0 3px var(--painel), 0 0 0 5px var(--ouro-claro); }
+.vv-abas { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.vv-abas button { min-height: 44px; background: var(--painel); border: 1px solid var(--borda); color: inherit; }
+.vv-abas button.ativa { background: var(--ouro); border-color: var(--ouro); color: var(--sobre-ouro); }
+.vv-recolhe { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0; background: transparent; border: 0; color: inherit; }
+.vv-recolhe h3 { margin: 0; }
+.vv-seta { width: 10px; height: 10px; border-right: 2px solid var(--ouro-claro); border-bottom: 2px solid var(--ouro-claro); transform: rotate(45deg); transition: transform .15s; margin-right: .3rem; }
+.vv-recolhe.fechada .vv-seta { transform: rotate(-45deg); }
+html.tela-viva { background: linear-gradient(rgba(6, 8, 11, .9), rgba(6, 8, 11, .9)), var(--fundo) url('../img/background/this.png') center top / cover fixed no-repeat; }
+.vv-ver { margin-top: .5rem; min-height: 40px; }
+.vv-texto { margin-top: .5rem; padding: .6rem; background: var(--fundo2); border-radius: 8px; white-space: pre-wrap; line-height: 1.45; color: var(--texto); }
+.vv-letal { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .2rem 0 .4rem; }
+.vv-letal input { width: 22px; height: 22px; flex: none; }
+.vv-morte { border-color: var(--perigo); }
+.vv-morte h3 { color: #e08a82; }
+.vv-estado { margin: 0 0 .3rem; font-weight: 600; }
+.vv-regra { margin-top: .6rem; color: var(--texto2); } .vv-regra summary { cursor: pointer; min-height: 32px; } .vv-regra ul { margin: .3rem 0 0 1.1rem; padding: 0; }
+.vv-abas { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.vv-eq { display: flex; align-items: center; gap: .4rem; } .vv-eq .vv-tg { flex: 1; border-bottom: 0; }
+.vv-qtd { display: flex; align-items: center; gap: .4rem; } .vv-qtd b { min-width: 1.6rem; text-align: center; } .vv-qtd button { min-width: 40px; min-height: 40px; }
+.vv-zero .vv-tg b { opacity: .5; text-decoration: line-through; }
+.vv-sint { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding-left: .4rem; color: var(--texto2); }
+.vv-item { border-bottom: 1px solid var(--borda); }
+.vv-lista.vv-atq > li { display: grid; grid-template-columns: minmax(0, 1fr) 3rem minmax(6.5rem, auto); align-items: center; gap: .5rem; }
+.vv-atq > li > span { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vv-atq > li > small { text-align: right; }
+.vv-novo-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .vv-novo-acoes button { min-height: 44px; }
+.vv-novo { display: grid; gap: .5rem; } .vv-novo .aj-campo { display: grid; gap: .2rem; } .vv-novo input { width: 100%; min-width: 0; min-height: 40px; }
+.vv-novo-linha { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .vv-novo > button { min-height: 44px; }
