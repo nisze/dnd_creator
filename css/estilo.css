@@ -358,6 +358,10 @@ body.janela-aberta { overflow: hidden; }
 .car-acoes { display: flex; gap: .5rem; margin-top: .6rem; }
 @media (max-width: 800px) {
     .loja-layout { grid-template-columns: 1fr; gap: .6rem; }
+    /* Com poucos itens a lista não enche a janela: o carrinho precisa ficar colado no rodapé, não logo após a lista. */
+    #loja-ficha-corpo { display: flex; flex-direction: column; }
+    #loja-ficha-corpo > .loja-layout { flex: 1 0 auto; grid-template-rows: 1fr auto; }
+    #loja-ficha-corpo .loja-carrinho { align-self: end; }
     /* Celular: o carrinho vira uma barra fixa no rodapé da janela, que abre para a lista completa. */
     .loja-carrinho { order: 2; position: sticky; top: auto; bottom: -1rem; max-height: 72vh; margin: 0 -1rem -1rem; border-radius: 12px 12px 0 0; border-width: 1px 0 0; box-shadow: 0 -6px 16px rgba(0, 0, 0, .55); padding: .5rem 1rem .7rem; }
     .loja-carrinho:not(.aberto) > :not(.car-resumo) { display: none; }
