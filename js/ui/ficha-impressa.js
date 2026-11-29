@@ -336,6 +336,7 @@ function _htmlLateralFicha() {
         <div class="acoes"><button type="button" class="abrir${xp && xp.pode ? ' destaque' : ''}" onclick="UI.subirAbrir()">${ICO_PERS.d20}Subir de nível</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.viva()">${ICO_PERS.d20}Ficha ao vivo</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.imprimirFicha()">${ICO_PERS.livro}Imprimir ficha</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.editar(ui.idSalvo)">${ICO_PERS.pena}Editar personagem</button></div></div>
     <nav class="ficha-nav" aria-label="Seções da ficha">${_ABAS_FICHA.map(([k, r]) => `<button type="button" class="${ui.fichaJanela === k ? 'ativa' : ''}" onclick="UI.fichaAba('${k}')">${_ICO_ABA[k]}${r}</button>`).join('')}</nav>
     <div class="ficha-extra"><label class="aj-opcao"><input type="checkbox" ${ui.fichaSemFundo ? 'checked' : ''} onchange="UI.fichaFundo(this.checked)"> Economizar tinta (sem fundo de pergaminho)</label>
+    <button type="button" class="sec mini" onclick="UI.qr(ui.idSalvo)">Levar para o celular (QR)</button>
     <button type="button" class="sec mini" onclick="UI.telaPersonagens()">Meus personagens</button></div>`;
 }
 

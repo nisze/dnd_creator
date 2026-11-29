@@ -384,6 +384,11 @@ html.tela-viva { background: linear-gradient(rgba(6, 8, 11, .9), rgba(6, 8, 11, 
 .vv-zero .vv-tg b { opacity: .5; text-decoration: line-through; }
 .vv-sint { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding-left: .4rem; color: var(--texto2); }
 .vv-item { border-bottom: 1px solid var(--borda); }
+.qr-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, .75); overflow: auto; }
+.qr-caixa { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 1rem; max-width: 460px; width: 100%; max-height: 100%; overflow: auto; }
+.qr-caixa h3 { margin-top: 0; }
+.qr-img { background: #fff; border-radius: 8px; padding: .4rem; max-width: 340px; margin: 0 auto .6rem; } .qr-img svg { display: block; width: 100%; height: auto; }
+.qr-acoes { display: flex; gap: .5rem; margin-top: .8rem; } .qr-acoes button { flex: 1; min-height: 44px; }
 .vv-lista.vv-atq > li { display: grid; grid-template-columns: minmax(0, 1fr) 3rem minmax(6.5rem, auto); align-items: center; gap: .5rem; }
 .vv-atq > li > span { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vv-atq > li > small { text-align: right; }
