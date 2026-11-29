@@ -130,7 +130,8 @@ function calcularPersonagem() {
         let dano = m.dano ? `${m.dano}${danoMod ? formatMod(danoMod) : ''} ${({ cortante: 'cort.', perfurante: 'perf.', contundente: 'cont.' })[i.tipo_dano || m.tipo_dano] || i.tipo_dano || m.tipo_dano || ''}${m.versatil ? ' (' + m.versatil + ')' : ''}`.trim() : (m.dano_en || '-');
         if (m.arremesso && m.dano && estilos.has('thrown weapon fighting')) dano += ` (arremessada: ${m.dano}${formatMod(danoMod + 2)})`;
         if (m.dano && i.dano_extra) dano += ` + ${i.dano_extra.dado} ${i.dano_extra.tipo}`;
-        return { nome: (i.apelido || i.nome) + (bonusMag ? ' +' + bonusMag : ''), bonus: mod + bonusMag + bonusEstilo + bonusCQS + (prof ? profBonus : 0), dano, props: m.propriedades || [], semProf: !prof };
+        const danoLetal = atiradorAgucado && m.alcance === 'distancia' && m.dano ? dano.replace(m.dano + (danoMod ? formatMod(danoMod) : ''), m.dano + formatMod(danoMod + 10)) : null;
+        return { nome: (i.apelido || i.nome) + (bonusMag ? ' +' + bonusMag : ''), bonus: mod + bonusMag + bonusEstilo + bonusCQS + (prof ? profBonus : 0), dano, danoLetal, props: m.propriedades || [], semProf: !prof };
     });
     const emIngles = typeof Idioma !== 'undefined' && Idioma.atual === 'en';
     const notasGerais = atiradorAgucado && charState.inventario.some(i => i.mec && i.mec.categoria && i.mec.alcance === 'distancia')
