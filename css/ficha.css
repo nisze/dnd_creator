@@ -12,6 +12,7 @@
 .ficha-pers .pers-topo { padding-right: 0; }
 .ficha-pers .acoes { flex-direction: column; align-items: stretch; gap: .5rem; }
 .ficha-pers .acoes button { width: 100%; max-width: 100%; min-width: 0; flex: none; justify-content: flex-start; padding: .75rem .9rem; overflow: hidden; text-overflow: ellipsis; }
+.ficha-pers .acoes .abrir, .ficha-pers .acoes .subir { flex: none; }
 .ficha-pers .acoes .destaque { box-shadow: 0 0 0 2px var(--ouro-claro); }
 .f-xp { display: grid; gap: .2rem; }
 .f-xp-barra { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .12); overflow: hidden; border: 1px solid rgba(var(--ouro-rgb), .5); }
