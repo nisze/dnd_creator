@@ -395,3 +395,5 @@ html.tela-viva { background: linear-gradient(rgba(6, 8, 11, .9), rgba(6, 8, 11, 
 .vv-novo-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .vv-novo-acoes button { min-height: 44px; }
 .vv-novo { display: grid; gap: .5rem; } .vv-novo .aj-campo { display: grid; gap: .2rem; } .vv-novo input { width: 100%; min-width: 0; min-height: 40px; }
 .vv-novo-linha { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .vv-novo > button { min-height: 44px; }
+.vv-sv { column-gap: 1.6rem; row-gap: .45rem; }
+.vv-sv > li > span:last-child { margin-left: auto; padding-left: .5rem; font-variant-numeric: tabular-nums; }
