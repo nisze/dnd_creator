@@ -438,9 +438,9 @@ body.janela-aberta { overflow: hidden; }
 .pers-menu-lista hr { width: 100%; margin: .2rem 0; border: 0; border-top: 1px solid rgba(var(--ouro-rgb), .35); }
 .pers-menu-lista .perigo-txt, .pers-menu-lista .perigo-txt .ico { color: #ff7b6e; }
 .pers-menu-lista .perigo-txt:hover { background: rgba(192, 57, 43, .28); }
-.pers .acoes { display: flex; gap: .4rem; flex-wrap: nowrap; align-items: center; margin-top: auto; }
+.pers .acoes { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin-top: auto; }
 .pers .acoes button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .5rem .4rem; font: 700 .74rem Georgia, serif; text-transform: uppercase; letter-spacing: .04em; }
-.pers .acoes .abrir, .pers .acoes .subir { flex: 1 1 0; white-space: nowrap; }
+.pers .acoes .abrir, .pers .acoes .subir { flex: 1 1 8.5rem; white-space: nowrap; }
 .pers .acoes .subir { background: rgba(255, 255, 255, .06); border: 1px solid rgba(var(--ouro-rgb), .6); color: var(--texto); }
 .pers .acoes .subir:hover { background: rgba(var(--ouro-rgb), .22); }
 .pers .acoes .subir .ico { color: var(--cor, var(--ouro-claro)); }
