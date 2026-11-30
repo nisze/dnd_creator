@@ -404,3 +404,5 @@ html.tela-viva { background: linear-gradient(rgba(6, 8, 11, .9), rgba(6, 8, 11, 
 .vv-insp.ativa { border-color: var(--ouro-claro); background: linear-gradient(rgba(var(--ouro-rgb), .28), var(--painel)); color: var(--texto); box-shadow: 0 0 12px rgba(var(--ouro-rgb), .35); }
 .vv-insp.ativa .vv-insp-ico { background: var(--ouro-claro); } .vv-insp.ativa small { color: var(--texto2); }
 .vv-exc b { font-variant-numeric: tabular-nums; } .vv-exc.letal b { color: #e08a82; }
+.vv-acesas .vv-cx{background:var(--ouro-claro);border-color:var(--ouro-claro)}
+.vv-acesas .vv-cx.usada{background:transparent;border-color:var(--borda);opacity:.5}

@@ -15,6 +15,11 @@ function _persistirViva() {
 function _caixasViva(total, usados, chamada) {
     return Array.from({ length: total }, (_, i) => `<button type="button" class="vv-cx${i < usados ? ' usada' : ''}" aria-pressed="${i < usados}" onclick="${chamada(i)}"></button>`).join('');
 }
+// Caixas acesas: as livres ficam à esquerda; clicar numa acesa gasta um uso, clicar numa apagada recupera um.
+function _caixasAcesas(total, usados, chamada) {
+    const livres = total - usados;
+    return Array.from({ length: total }, (_, i) => { const livre = i < livres; return `<button type="button" class="vv-cx${livre ? '' : ' usada'}" aria-pressed="${!livre}" aria-label="${livre ? 'Gastar' : 'Recuperar'}" onclick="${chamada(livre ? 1 : -1)}"></button>`; }).join('');
+}
 const _novoUso = (usados, i) => (i + 1 === usados ? i : i + 1);
 
 function _htmlVivaPV(calc) {
@@ -38,12 +43,12 @@ function _htmlVivaMorte(calc) {
 function _htmlVivaEspacos() {
     const esp = espacosDeMagia(); if (!esp.length) return '';
     const v = _vivo();
-    return `<section class="vv-bloco"><h3>Espaços de magia</h3>${esp.map(e => { const k = _chaveSlot(e), u = Math.min(v.slots[k] || 0, e.total); return `<div class="vv-linha"><span>${e.nivel}º círculo${e.pacto ? ' <small>(pacto)</small>' : ''}</span><span class="vv-cxs">${_caixasViva(e.total, u, i => `UI.vivaSlot('${k}',${i})`)}</span></div>`; }).join('')}</section>`;
+    return `<section class="vv-bloco"><h3>Espaços de magia</h3>${esp.map(e => { const k = _chaveSlot(e), u = Math.min(v.slots[k] || 0, e.total); return `<div class="vv-linha"><span>${e.nivel}º círculo${e.pacto ? ' <small>(pacto)</small>' : ''}</span><span class="vv-cxs vv-acesas">${_caixasAcesas(e.total, u, d => `UI.vivaSlotNum('${k}',${d},${e.total})`)}</span></div>`; }).join('')}</section>`;
 }
 function _htmlVivaRecursos(calc) {
     const rec = recursosDaFicha(calc).filter(r => !r.ilimitado); if (!rec.length) return '';
     const v = _vivo();
-    return `<section class="vv-bloco"><h3>Recursos</h3>${rec.map(r => { const u = Math.min(v.usos[r.id] || 0, r.max); return `<div class="vv-rec"><div class="vv-linha"><span><b>${_t(r.nome)}</b> <small>${r.recarga === 'curto' ? 'descanso curto' : 'descanso longo'}</small></span><span class="vv-cxs">${r.max > 12 ? `<b>${r.max - u} / ${r.max}</b><button type="button" class="mini sec" onclick="UI.vivaUsoNum('${r.id}',1,${r.max})">-1</button><button type="button" class="mini sec" onclick="UI.vivaUsoNum('${r.id}',-1,${r.max})">+1</button>` : _caixasViva(r.max, u, i => `UI.vivaUso('${r.id}',${i})`)}</span></div>${r.nota ? `<small class="meta">${_t(r.nota)}</small>` : ''}</div>`; }).join('')}</section>`;
+    return `<section class="vv-bloco"><h3>Recursos</h3>${rec.map(r => { const u = Math.min(v.usos[r.id] || 0, r.max); return `<div class="vv-rec"><div class="vv-linha"><span><b>${_t(r.nome)}</b> <small>${r.recarga === 'curto' ? 'descanso curto' : 'descanso longo'}</small></span><span class="vv-cxs vv-acesas">${r.max > 12 || r.id === 'maos-consagradas' ? `<b>${r.max - u} / ${r.max}</b><button type="button" class="mini sec" onclick="UI.vivaUsoNum('${r.id}',1,${r.max})">-1</button><button type="button" class="mini sec" onclick="UI.vivaUsoNum('${r.id}',-1,${r.max})">+1</button>` : _caixasAcesas(r.max, u, d => `UI.vivaUsoNum('${r.id}',${d},${r.max})`)}</span></div>${r.nota ? `<small class="meta">${_t(r.nota)}</small>` : ''}</div>`; }).join('')}</section>`;
 }
 function _htmlVivaMoedas() {
     const m = garantirFolha().moedas;
@@ -171,6 +176,7 @@ Object.assign(UI, {
     vivaLetal(v) { _vivo().letal = !!v; _persistirViva(); },
     vivaTemp(v) { charState.pvTemp = Math.max(0, Math.floor(Number(v)) || 0); _persistirViva(); },
     vivaSlot(k, i) { const v = _vivo(); v.slots[k] = _novoUso(v.slots[k] || 0, i); _persistirViva(); },
+    vivaSlotNum(k, d, max) { const v = _vivo(); v.slots[k] = Math.max(0, Math.min(max, (v.slots[k] || 0) + d)); _persistirViva(); },
     vivaUso(id, i) { const v = _vivo(); v.usos[id] = _novoUso(v.usos[id] || 0, i); _persistirViva(); },
     vivaUsoNum(id, d, max) { const v = _vivo(); v.usos[id] = Math.max(0, Math.min(max, (v.usos[id] || 0) + d)); _persistirViva(); },
     vivaMoeda(k, val) { const f = garantirFolha(); if (!(k in f.moedas)) return; f.moedas[k] = Math.max(0, Math.floor(Number(val)) || 0); _persistirViva(); },
