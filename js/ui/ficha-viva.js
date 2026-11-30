@@ -30,7 +30,9 @@ function _htmlVivaMorte(calc) {
     const v = _vivo(), m = v.morte || { suc: 0, fal: 0 }, max = calc.maxPV;
     const estado = m.instantanea ? 'Morte instantânea por dano massivo.' : m.fal >= 3 ? 'Morto.' : m.suc >= 3 ? 'Estável (inconsciente, sem testes).' : 'Inconsciente: faça uma salvaguarda contra a morte no início de cada turno.';
     const linha = (rot, tipo, n) => `<div class="vv-linha"><span>${rot}</span><span class="vv-cxs">${_caixasViva(3, n, i => `UI.vivaMorte('${tipo}',${i})`)}</span></div>`;
-    return `<section class="vv-bloco vv-morte"><h3>Salvaguardas contra a morte</h3><p class="vv-estado">${estado}</p>${linha('Sucessos', 'suc', m.suc)}${linha('Falhas', 'fal', m.fal)}
+    const dano = (rot, x) => `<div class="vv-linha vv-exc${x >= max ? ' letal' : ''}"><span>${rot}</span><b>${x} / ${max}</b></div>`;
+    const excedente = (m.queda != null ? dano('Dano excedente ao cair', m.queda) : '') + (m.ultimo != null ? dano('Último dano sofrido caído', m.ultimo) : '');
+    return `<section class="vv-bloco vv-morte"><h3>Salvaguardas contra a morte</h3><p class="vv-estado">${estado}</p>${excedente}${excedente ? `<small class="meta">Morte instantânea quando esse valor chega a ${max} (seus PV máximos).</small>` : ''}${linha('Sucessos', 'suc', m.suc)}${linha('Falhas', 'fal', m.fal)}
         <details class="vv-regra"><summary>Regras</summary><ul><li>d20 sem modificadores: 10 ou mais é sucesso; 9 ou menos é falha. 3 sucessos estabilizam; 3 falhas matam.</li><li>20 natural: volta com 1 PV. 1 natural: conta 2 falhas.</li><li>Sofrer dano com 0 PV: 1 falha (2 se for crítico ou acerto automático). Se o dano for igual ou maior que seus PV máximos (${max}), a morte é instantânea.</li><li>Dano massivo: se o dano que sobrar depois de zerar os PV for igual ou maior que ${max}, você morre na hora, sem salvaguardas.</li><li>Qualquer cura tira você dos 0 PV e zera os sucessos e as falhas.</li></ul></details></section>`;
 }
 function _htmlVivaEspacos() {
@@ -145,6 +147,7 @@ Object.assign(UI, {
         charState.pvTemp = temp; charState.pvAtual = Math.max(0, antes - resto);
         if (resto > 0 && charState.pvAtual === 0) {
             const m = v.morte = v.morte || { suc: 0, fal: 0 };
+            if (antes > 0) { m.queda = resto - antes; delete m.ultimo; } else m.ultimo = resto;
             if (resto - antes >= calc.maxPV) { m.fal = 3; m.instantanea = true; }
             else if (antes === 0) m.fal = Math.min(3, m.fal + 1);
         }

@@ -403,3 +403,4 @@ html.tela-viva { background: linear-gradient(rgba(6, 8, 11, .9), rgba(6, 8, 11, 
 .vv-insp-ico { width: 22px; height: 22px; flex: none; background: var(--borda); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 .vv-insp.ativa { border-color: var(--ouro-claro); background: linear-gradient(rgba(var(--ouro-rgb), .28), var(--painel)); color: var(--texto); box-shadow: 0 0 12px rgba(var(--ouro-rgb), .35); }
 .vv-insp.ativa .vv-insp-ico { background: var(--ouro-claro); } .vv-insp.ativa small { color: var(--texto2); }
+.vv-exc b { font-variant-numeric: tabular-nums; } .vv-exc.letal b { color: #e08a82; }
