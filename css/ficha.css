@@ -398,3 +398,8 @@ html.tela-viva { background: linear-gradient(rgba(6, 8, 11, .9), rgba(6, 8, 11, 
 .vv-novo-linha { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .vv-novo > button { min-height: 44px; }
 .vv-sv { column-gap: 1.6rem; row-gap: .45rem; }
 .vv-sv > li > span:last-child { margin-left: auto; padding-left: .5rem; font-variant-numeric: tabular-nums; }
+.vv-insp { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 48px; padding: .4rem .8rem; background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; color: var(--texto2); text-align: left; }
+.vv-insp b { color: inherit; } .vv-insp small { margin-left: auto; color: var(--suave); }
+.vv-insp-ico { width: 22px; height: 22px; flex: none; background: var(--borda); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.vv-insp.ativa { border-color: var(--ouro-claro); background: linear-gradient(rgba(var(--ouro-rgb), .28), var(--painel)); color: var(--texto); box-shadow: 0 0 12px rgba(var(--ouro-rgb), .35); }
+.vv-insp.ativa .vv-insp-ico { background: var(--ouro-claro); } .vv-insp.ativa small { color: var(--texto2); }

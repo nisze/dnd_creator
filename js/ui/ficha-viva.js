@@ -104,6 +104,11 @@ function _htmlVivaEquip(calc) {
     const acoes = `<section class="vv-bloco"><div class="vv-novo-acoes"><button type="button" onclick="UI.fichaLoja()">Comprar na loja</button><button type="button" class="sec" onclick="UI.fichaMagicos()">Item mágico</button></div></section>${_secaoRecolhivel('novo', 'Adicionar item pessoal', `<div class="vv-novo">${novo}</div>`)}`;
     return `${carga}${acoes}${lista('Itens', normais)}${lista(`Itens mágicos (sintonizados ${totalSintonizados()}/${MAX_SINTONIAS})`, magicos)}${vazio}`;
 }
+// Inspiração concedida pelo mestre: não volta sozinha em descanso, por isso fica fora dos descansos.
+function _htmlVivaInspiracao() {
+    const tem = !!_vivo().inspiracao;
+    return `<button type="button" class="vv-insp${tem ? ' ativa' : ''}" role="switch" aria-checked="${tem}" onclick="UI.vivaInspiracao()"><span class="vv-insp-ico" aria-hidden="true"></span><b>Inspiração</b><small>${tem ? 'Você tem: vantagem em uma jogada' : 'Sem inspiração'}</small></button>`;
+}
 function htmlTelaViva() {
     ui.vivaAberto = ui.vivaAberto || {}; ui.vivaRecolhido = ui.vivaRecolhido || {};
     if (!('novo' in ui.vivaRecolhido)) ui.vivaRecolhido.novo = true;
@@ -112,7 +117,7 @@ function htmlTelaViva() {
     const magias = _htmlVivaConjuracao(calc), abasDisp = magias ? [['jogo', 'Jogo'], ['magias', 'Magias'], ['equip', 'Equipamento']] : [['jogo', 'Jogo'], ['equip', 'Equipamento']];
     const aba = abasDisp.some(a => a[0] === ui.vivaAba) ? ui.vivaAba : 'jogo';
     const abas = `<nav class="vv-abas" role="tablist">${abasDisp.map(([k, r]) => `<button type="button" role="tab" aria-selected="${aba === k}" class="${aba === k ? 'ativa' : ''}" onclick="UI.vivaAba('${k}')">${r}</button>`).join('')}</nav>`;
-    const jogo = `${_htmlVivaPV(calc)}${_htmlVivaMorte(calc)}
+    const jogo = `${_htmlVivaInspiracao()}${_htmlVivaPV(calc)}${_htmlVivaMorte(calc)}
         <div class="vv-descansos"><button type="button" class="sec" onclick="UI.vivaDescanso('curto')">Descanso curto</button><button type="button" class="sec" onclick="UI.vivaDescanso('longo')">Descanso longo</button></div>
         ${_htmlVivaEspacos()}${_htmlVivaRecursos(calc)}${_htmlVivaMoedas()}${_htmlVivaAtaques(calc)}${_htmlVivaPericias(calc)}`;
     return `<div id="viva-tela" class="viva-tela">
@@ -159,6 +164,7 @@ Object.assign(UI, {
         if (!i.sintonizado && totalSintonizados() >= MAX_SINTONIAS) { _persistirViva(); return avisar(`Voc\u00ea s\u00f3 pode estar sintonizado a ${MAX_SINTONIAS} itens m\u00e1gicos ao mesmo tempo.`, true); }
         i.sintonizado = !i.sintonizado; _persistirViva();
     },
+    vivaInspiracao() { const v = _vivo(); v.inspiracao = !v.inspiracao; _persistirViva(); },
     vivaLetal(v) { _vivo().letal = !!v; _persistirViva(); },
     vivaTemp(v) { charState.pvTemp = Math.max(0, Math.floor(Number(v)) || 0); _persistirViva(); },
     vivaSlot(k, i) { const v = _vivo(); v.slots[k] = _novoUso(v.slots[k] || 0, i); _persistirViva(); },
