@@ -10,7 +10,7 @@ function magiasDaConsulta() {
     return (db.magias || []).filter(m => livroPermitido(m) && (!_ehUA(m) || config.ua)
         && (consulta.nivel === '' || m.nivel === +consulta.nivel) && (!consulta.escola || m.escola === consulta.escola)
         && (!consulta.classe || m.classes.includes(consulta.classe)) && (!consulta.ritual || m.ritual) && (!consulta.conc || m.concentracao)
-        && (!q || normaliza(nomeMagia(m) + ' ' + m.nome).includes(q)))
+        && (!q || normaliza(nomeMagia(m) + ' ' + m.nome + ' ' + nomeMagiaPt(m)).includes(q)))
         .sort((a, b) => a.nivel - b.nivel || normaliza(nomeMagia(a)).localeCompare(normaliza(nomeMagia(b))));
 }
 function htmlItemMagiaConsulta(m) {

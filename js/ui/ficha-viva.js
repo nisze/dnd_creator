@@ -2,14 +2,31 @@
 // O estado de jogo fica em charState.pvAtual/pvTemp e charState.folha.vivo, e vai junto no JSON exportado.
 const _VIVA_ATTR = { For: 'Força', Des: 'Destreza', Con: 'Constituição', Int: 'Inteligência', Sab: 'Sabedoria', Car: 'Carisma' };
 
-function _vivo() { const f = garantirFolha(); if (!f.vivo) f.vivo = { slots: {}, usos: {} }; f.vivo.slots = f.vivo.slots || {}; f.vivo.usos = f.vivo.usos || {}; return f.vivo; }
+function _vivo() { const f = garantirFolha(); if (!f.vivo) f.vivo = { slots: {}, usos: {} }; f.vivo.slots = f.vivo.slots || {}; f.vivo.usos = f.vivo.usos || {}; f.vivo.dados = f.vivo.dados || {}; return f.vivo; }
 const _chaveSlot = (e) => (e.pacto ? 'p' : 'n') + e.nivel;
 const _kMagia = (m) => m.chave.replace(/[^a-z0-9]/gi, '-');
 function _pvAtual(calc) { return charState.pvAtual == null ? calc.maxPV : Math.min(charState.pvAtual, calc.maxPV); }
 function _persistirViva() {
     const r = salvarPersonagem((charState.nomePersonagem || '').trim(), ui.idSalvo);
     if (r.erro) avisar(r.erro, true); else ui.idSalvo = r.id;
+    if (typeof mesaSincronizarAtual === 'function') mesaSincronizarAtual();
+    _atualizarViva();
+    const prev = porId('ficha-previa'); if (prev) { prev.innerHTML = htmlPaginasFicha(); ajustarTextosFicha(); }
+}
+// Redesenha a ficha ao vivo e a janela Magias da ficha normal, mantendo a rolagem das listas.
+function _atualizarViva() {
+    const sels = ['#ficha-janela .fj-corpo', '#ficha-janela .vv-prep-lista', '#viva-tela .vv-prep-lista'];
+    const pos = sels.map(s => { const e = document.querySelector(s); return e ? e.scrollTop : 0; });
     const el = porId('viva-tela'); if (el) el.outerHTML = htmlTelaViva();
+    if (porId('ficha-janela') && ui.fichaJanela === 'magias') _atualizarJanelaFicha();
+    sels.forEach((s, i) => { const e = document.querySelector(s); if (e) e.scrollTop = pos[i]; });
+}
+// Descanso longo na ficha carregada: PV cheios, espaÃ§os e usos de volta, metade dos dados de vida (mÃ­nimo 1), comeÃ§ando pelos maiores.
+function _descansoLongoAplicar() {
+    const calc = calcularPersonagem(), v = _vivo();
+    v.slots = {}; v.usos = {}; delete v.morte; delete v.asEscondido; delete v.inspBardo; charState.pvAtual = calc.maxPV; charState.pvTemp = 0;
+    const dv = dadosDeVida(calc); let resta = Math.max(1, Math.floor(dv.reduce((s, d) => s + d.total, 0) / 2));
+    dv.forEach(d => { const k = 'd' + d.dado, volta = Math.min(resta, Math.min(v.dados[k] || 0, d.total)); if (volta) { v.dados[k] = (v.dados[k] || 0) - volta; resta -= volta; } });
 }
 // Marcas usadas: clicar numa caixa vazia marca até ela; clicar na última marcada desmarca uma.
 function _caixasViva(total, usados, chamada) {
@@ -29,6 +46,11 @@ function _htmlVivaPV(calc) {
         <div class="vv-barra"><i style="width:${pct}%"></i></div>
         <div class="vv-pv-acoes"><input type="number" id="vv-qtd" min="0" inputmode="numeric" placeholder="Valor" aria-label="Valor de dano ou cura"><button type="button" class="perigo" onclick="UI.vivaDano()">Dano</button><button type="button" onclick="UI.vivaCura()">Cura</button></div>
         <label class="vv-linha">PV temporários<input type="number" min="0" inputmode="numeric" value="${temp}" onchange="UI.vivaTemp(this.value)"></label></section>`;
+}
+function _htmlVivaDadosVida(calc) {
+    const dv = dadosDeVida(calc); if (!dv.length) return '';
+    const v = _vivo(), mod = calc.mods.Con;
+    return `<section class="vv-bloco"><h3>Dados de vida</h3><p class="meta">Descanso curto: gaste um dado e role + Con (${formatMod(mod)}).</p>${dv.map(d => { const u = Math.min(v.dados['d' + d.dado] || 0, d.total), livres = d.total - u; return `<div class="vv-linha"><span><b>d${d.dado}</b> <small>${livres} / ${d.total}</small></span><span class="vv-cxs vv-acesas">${_caixasAcesas(d.total, u, k => `UI.vivaDVNum(${d.dado},${k},${d.total})`)}<button type="button" class="mini" onclick="UI.vivaDVRolar(${d.dado},${d.total})"${livres ? '' : ' disabled'}>Rolar</button></span></div>`; }).join('')}</section>`;
 }
 function _htmlVivaMorte(calc) {
     if (_pvAtual(calc) > 0) return '';
@@ -71,13 +93,41 @@ function _htmlTextoMagia(m) {
     const aberto = ui.vivaAberto['t:' + _kMagia(m)] && db.magiasTexto;
     return `<button type="button" class="sec mini vv-ver" onclick="UI.vivaTexto('${_kMagia(m)}')">${aberto ? 'Ocultar descrição completa' : 'Descrição completa'}</button>${aberto ? `<div class="vv-texto">${_t(_textoCompletoMagia(mg.id))}</div>` : ''}`;
 }
+const _kNome = (n) => String(n).toLowerCase().replace(/[^a-z0-9]/g, '-');
+// Linha de uma magia numa lista de escolha: controle (caixa ou rádio), nome, botão Descrição e o texto aberto.
+function _htmlOpcaoMagia(o, controle) {
+    const k = _kNome(o.nome), desc = ui.vivaAberto['t:' + k] && db.magiasTexto, cam = caminhoMagia(o.magia.id);
+    const det = desc ? `<div class="vv-det vv-prep-det">${cam ? htmlIcone(cam, o.exibir) : ''}${_t(resumoMagia(o.magia).join(' · '))}<div class="vv-texto">${_t(_textoCompletoMagia(o.magia.id))}</div></div>` : '';
+    return `<li class="vv-prep-op"><label>${controle}<span><b>${_t(o.exibir)}</b> <small>${o.magia.nivel}º círculo</small></span></label><button type="button" class="sec mini" onclick="UI.vivaTexto('${k}')">${desc ? 'Ocultar' : 'Descrição'}</button>${det}</li>`;
+}
+const _htmlListaEscolha = (lista) => `<input type="search" class="vv-prep-busca" placeholder="Pesquisar magia..." aria-label="Pesquisar magia" oninput="UI.vivaPrepBusca(this)"><ul class="vv-lista vv-prep-lista">${lista || '<li class="meta">Nenhuma magia disponível.</li>'}</ul>`;
+// Botão Preparar: abre a lista de magias da classe para marcar as do dia, até o limite.
+function _htmlVivaPreparo(calc) {
+    return todasClasses().map(c => {
+        const p = preparoDaFicha(c.idx, calc); if (!p) return '';
+        const aberto = (ui.vivaPrep || {})[c.idx], n = p.marcadas.length, cheio = n >= p.limite;
+        let corpo = '';
+        if (aberto) corpo = _htmlListaEscolha(p.opcoes.map(o => { const on = p.marcadas.includes(o.nome); return _htmlOpcaoMagia(o, `<input type="checkbox" ${on ? 'checked' : ''}${!on && cheio ? ' disabled' : ''} onchange="UI.vivaPreparar(${c.idx},'${_kNome(o.nome)}')">`); }).join(''));
+        return `<div class="vv-prep"><div class="vv-linha"><span><b>${_t('Magias preparadas')}</b> <small>${_t(p.classe)} · ${n} / ${p.limite}</small></span><button type="button" class="mini" onclick="UI.vivaPrepAbre(${c.idx})">${aberto ? 'Concluir' : 'Preparar'}</button></div>${!aberto && !n ? '<small class="meta">Nenhuma preparada ainda: toque em Preparar para escolher.</small>' : ''}${corpo}</div>`;
+    }).join('');
+}
+// Talento Cartomante: escolhe a magia imbuída na carta (Ás Escondido) e marca quando ela é usada.
+function _htmlVivaAsEscondido(calc) {
+    const a = asEscondidoDaFicha(calc); if (!a) return '';
+    const aberto = ui.vivaAs, at = a.atual, m = at && magiaPorNome(at.nome);
+    const estado = at ? `${_t(m ? nomeMagia(m) : at.nome)}${at.usado ? ' · ' + _t('usada') : ''}` : _t('nenhuma carta imbuída');
+    const corpo = aberto ? _htmlListaEscolha(a.opcoes.map(o => _htmlOpcaoMagia(o, `<input type="radio" name="vv-as" ${at && at.nome === o.nome ? 'checked' : ''} onchange="UI.vivaAsEscolher('${_kNome(o.nome)}')">`)).join('')) : '';
+    const usar = at && !at.usado && !aberto ? `<button type="button" class="sec mini" onclick="UI.vivaAsUsar()">${_t('Usar')}</button>` : '';
+    return `<div class="vv-prep"><div class="vv-linha"><span><b>${_t('Ás Escondido')}</b> <small>${estado}</small></span><span>${usar}<button type="button" class="mini" onclick="UI.vivaAsAbre()">${aberto ? 'Concluir' : 'Escolher'}</button></span></div>${!aberto && !at ? '<small class="meta">Após o descanso longo, escolha a magia de 1 ação que vai na carta.</small>' : ''}${corpo}</div>`;
+}
 function _htmlVivaConjuracao(calc) {
+    ui.vivaAberto = ui.vivaAberto || {};
     const cj = conjuracoesDaFicha(calc); if (!cj.length) return '';
     const cab = cj.map(c => `<li><b>${_t(c.classe)}</b><span>CD ${c.cd}</span><small>Ataque ${formatMod(c.ataque)} · ${_t(c.habilidade)}</small></li>`).join('');
     const mg = magiasDaFicha(), grupos = {};
     mg.forEach(m => { (grupos[m.nivel] = grupos[m.nivel] || []).push(m); });
-    const lista = Object.keys(grupos).map(Number).sort((a, b) => a - b).map(n => `<h4>${n === 0 ? 'Truques' : n + 'º círculo'}</h4><ul class="vv-lista">${grupos[n].map(m => { const ab = ui.vivaAberto['m:' + _kMagia(m)]; return `<li class="vv-item${ab ? ' aberto' : ''}"><button type="button" class="vv-tg" onclick="UI.vivaAbre('m:${_kMagia(m)}')"><b>${_t(m.exibir)}</b><small>${_t(m.origem)}${m.preparada ? '' : ' · não preparada'}</small></button>${ab ? `<div class="vv-det">${_t(m.resumo) || 'Sem resumo.'}${_htmlTextoMagia(m)}</div>` : ''}</li>`; }).join('')}</ul>`).join('');
-    return `<section class="vv-bloco"><h3>Conjuração</h3><ul class="vv-lista">${cab}</ul>${lista}</section>`;
+    const lista = Object.keys(grupos).map(Number).sort((a, b) => a - b).map(n => `<h4>${n === 0 ? 'Truques' : n + 'º círculo'}</h4><ul class="vv-lista">${grupos[n].map(m => { const ab = ui.vivaAberto['m:' + _kMagia(m)], mg1 = magiaPorNome(m.nome), cam = mg1 && caminhoMagia(mg1.id); return `<li class="vv-item${ab ? ' aberto' : ''}"><button type="button" class="vv-tg" onclick="UI.vivaAbre('m:${_kMagia(m)}')">${cam ? htmlIcone(cam, m.exibir, true) : ''}<b>${_t(m.exibir)}</b><small>${_t(m.origem)}${m.preparada ? '' : ' · não preparada'}</small></button>${ab ? `<div class="vv-det">${cam ? htmlIcone(cam, m.exibir) : ''}${_t(m.resumo) || 'Sem resumo.'}${_htmlTextoMagia(m)}</div>` : ''}</li>`; }).join('')}</ul>`).join('');
+    return `<section class="vv-bloco"><h3>Conjuração</h3><ul class="vv-lista">${cab}</ul>${_htmlVivaPreparo(calc)}${_htmlVivaAsEscondido(calc)}${lista}</section>`;
 }
 function _htmlVivaPericias(calc) {
     const sv = salvaguardasDaFicha(calc).map(s => `<li><span class="vv-pt${s.proficiente ? ' prof' : ''}"></span><b>${_t(s.nome)}</b><span>${formatMod(s.bonus)}</span></li>`).join('');
@@ -113,8 +163,10 @@ function _htmlVivaEquip(calc) {
 }
 // Inspiração concedida pelo mestre: não volta sozinha em descanso, por isso fica fora dos descansos.
 function _htmlVivaInspiracao() {
-    const tem = !!_vivo().inspiracao;
-    return `<button type="button" class="vv-insp${tem ? ' ativa' : ''}" role="switch" aria-checked="${tem}" onclick="UI.vivaInspiracao()"><span class="vv-insp-ico" aria-hidden="true"></span><b>Inspiração</b><small>${tem ? 'Você tem: vantagem em uma jogada' : 'Sem inspiração'}</small></button>`;
+    const tem = !!_vivo().inspiracao, bardo = !!_vivo().inspBardo;
+    const estrela = `<button type="button" class="vv-insp${tem ? ' ativa' : ''}" role="switch" aria-checked="${tem}" onclick="UI.vivaInspiracao()"><span class="vv-insp-ico" aria-hidden="true"></span><b>Inspiração</b><small>${tem ? 'Você tem: vantagem em uma jogada' : 'Sem inspiração'}</small></button>`;
+    const nota = `<button type="button" class="vv-insp${bardo ? ' ativa' : ''}" role="switch" aria-checked="${bardo}" onclick="UI.vivaInspBardo()"><svg class="vv-insp-nota" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg><b>Inspiração de Bardo</b><small>${bardo ? 'Você tem: some o dado a uma jogada' : 'Sem inspiração de bardo'}</small></button>`;
+    return `<div class="vv-inspiracoes">${estrela}${nota}</div>`;
 }
 function htmlTelaViva() {
     ui.vivaAberto = ui.vivaAberto || {}; ui.vivaRecolhido = ui.vivaRecolhido || {};
@@ -124,7 +176,7 @@ function htmlTelaViva() {
     const magias = _htmlVivaConjuracao(calc), abasDisp = magias ? [['jogo', 'Jogo'], ['magias', 'Magias'], ['equip', 'Equipamento']] : [['jogo', 'Jogo'], ['equip', 'Equipamento']];
     const aba = abasDisp.some(a => a[0] === ui.vivaAba) ? ui.vivaAba : 'jogo';
     const abas = `<nav class="vv-abas" role="tablist">${abasDisp.map(([k, r]) => `<button type="button" role="tab" aria-selected="${aba === k}" class="${aba === k ? 'ativa' : ''}" onclick="UI.vivaAba('${k}')">${r}</button>`).join('')}</nav>`;
-    const jogo = `${_htmlVivaInspiracao()}${_htmlVivaPV(calc)}${_htmlVivaMorte(calc)}
+    const jogo = `${typeof mesaHtmlCombate === 'function' ? mesaHtmlCombate(ui.idSalvo) : ''}${_htmlVivaInspiracao()}${_htmlVivaPV(calc)}${_htmlVivaMorte(calc)}${_htmlVivaDadosVida(calc)}
         <div class="vv-descansos"><button type="button" class="sec" onclick="UI.vivaDescanso('curto')">Descanso curto</button><button type="button" class="sec" onclick="UI.vivaDescanso('longo')">Descanso longo</button></div>
         ${_htmlVivaEspacos()}${_htmlVivaRecursos(calc)}${_htmlVivaMoedas()}${_htmlVivaAtaques(calc)}${_htmlVivaPericias(calc)}`;
     return `<div id="viva-tela" class="viva-tela">
@@ -140,11 +192,27 @@ Object.assign(UI, {
     vivaAba(a) { ui.vivaAba = a; const el = porId('viva-tela'); if (el) el.outerHTML = htmlTelaViva(); window.scrollTo(0, 0); },
     async vivaTexto(k) {
         if (!db.magiasTexto) { try { db.magiasTexto = await carregarJSON('dados/magias_texto.json'); } catch (e) { return avisar(e.message, true); } }
-        ui.vivaAberto['t:' + k] = !ui.vivaAberto['t:' + k]; const el = porId('viva-tela'); if (el) el.outerHTML = htmlTelaViva();
+        ui.vivaAberto['t:' + k] = !ui.vivaAberto['t:' + k]; _atualizarViva();
     },
     vivaRecolhe(k) { ui.vivaRecolhido[k] = !ui.vivaRecolhido[k]; const el = porId('viva-tela'); if (el) el.outerHTML = htmlTelaViva(); },
     vivaSair() { ui.tela = 'ficha'; renderTudo(); },
-    vivaAbre(k) { ui.vivaAberto[k] = !ui.vivaAberto[k]; const el = porId('viva-tela'); if (el) el.outerHTML = htmlTelaViva(); },
+    vivaAbre(k) { ui.vivaAberto[k] = !ui.vivaAberto[k]; _atualizarViva(); },
+    vivaPrepAbre(idx) { ui.vivaPrep = ui.vivaPrep || {}; ui.vivaPrep[idx] = !ui.vivaPrep[idx]; _atualizarViva(); },
+    vivaAsAbre() { ui.vivaAs = !ui.vivaAs; _atualizarViva(); },
+    vivaAsEscolher(k) {
+        const a = asEscondidoDaFicha(); const o = a && a.opcoes.find(x => _kNome(x.nome) === k); if (!o) return;
+        _vivo().asEscondido = { nome: o.nome, usado: false }; _persistirViva();
+    },
+    vivaAsUsar() { const v = _vivo(); if (v.asEscondido) v.asEscondido.usado = true; _persistirViva(); },
+    vivaPrepBusca(inp) { const q = normaliza(inp.value); inp.parentElement.querySelectorAll('.vv-prep-op').forEach(li => { li.hidden = !!q && !normaliza(li.textContent).includes(q); }); },
+    vivaPreparar(idx, k) {
+        const p = preparoDaFicha(idx); if (!p) return;
+        const o = p.opcoes.find(x => _kNome(x.nome) === k); if (!o) return;
+        const v = _vivo(); v.preparadas = v.preparadas || {};
+        const atual = p.marcadas.slice(), i = atual.indexOf(o.nome);
+        if (i >= 0) atual.splice(i, 1); else if (atual.length >= p.limite) return avisar(`Você só pode preparar ${p.limite} magias.`, true); else atual.push(o.nome);
+        v.preparadas[idx] = atual; _persistirViva();
+    },
     vivaDano() {
         const calc = calcularPersonagem(), q = Math.max(0, Math.floor(Number(porId('vv-qtd').value)) || 0); if (!q) return;
         const antes = _pvAtual(calc), v = _vivo();
@@ -173,20 +241,32 @@ Object.assign(UI, {
         i.sintonizado = !i.sintonizado; _persistirViva();
     },
     vivaInspiracao() { const v = _vivo(); v.inspiracao = !v.inspiracao; _persistirViva(); },
+    vivaInspBardo() { const v = _vivo(); v.inspBardo = !v.inspBardo; _persistirViva(); },
     vivaLetal(v) { _vivo().letal = !!v; _persistirViva(); },
     vivaTemp(v) { charState.pvTemp = Math.max(0, Math.floor(Number(v)) || 0); _persistirViva(); },
     vivaSlot(k, i) { const v = _vivo(); v.slots[k] = _novoUso(v.slots[k] || 0, i); _persistirViva(); },
     vivaSlotNum(k, d, max) { const v = _vivo(); v.slots[k] = Math.max(0, Math.min(max, (v.slots[k] || 0) + d)); _persistirViva(); },
+    vivaDVNum(dado, d, max) { const v = _vivo(), k = 'd' + dado; v.dados[k] = Math.max(0, Math.min(max, (v.dados[k] || 0) + d)); _persistirViva(); },
+    vivaDVRolar(dado, max) {
+        const calc = calcularPersonagem(), v = _vivo(), k = 'd' + dado, usados = Math.min(v.dados[k] || 0, max);
+        if (usados >= max) return avisar('Sem dados de vida d' + dado + ' disponíveis.', true);
+        const b = new Uint32Array(1); crypto.getRandomValues(b); const rolou = 1 + b[0] % dado, mod = calc.mods.Con, cura = Math.max(0, rolou + mod), antes = _pvAtual(calc);
+        v.dados[k] = usados + 1; charState.pvAtual = Math.min(calc.maxPV, antes + cura); if (charState.pvAtual > 0) delete v.morte;
+        _persistirViva(); avisar(`d${dado}: ${rolou} ${mod < 0 ? '-' : '+'} ${Math.abs(mod)} = ${cura} PV (${antes} → ${charState.pvAtual}).`);
+    },
     vivaUso(id, i) { const v = _vivo(); v.usos[id] = _novoUso(v.usos[id] || 0, i); _persistirViva(); },
     vivaUsoNum(id, d, max) { const v = _vivo(); v.usos[id] = Math.max(0, Math.min(max, (v.usos[id] || 0) + d)); _persistirViva(); },
     vivaMoeda(k, val) { const f = garantirFolha(); if (!(k in f.moedas)) return; f.moedas[k] = Math.max(0, Math.floor(Number(val)) || 0); _persistirViva(); },
     vivaDescanso(tipo) {
+        // Personagem em mesa: o descanso longo vira um pedido ao mestre e sÃ³ Ã© aplicado quando ele aceitar.
+        if (tipo === 'longo' && typeof mesaPedirDescanso === 'function' && mesaPedirDescanso()) return;
         const calc = calcularPersonagem(), v = _vivo();
-        if (tipo === 'longo') { v.slots = {}; v.usos = {}; delete v.morte; charState.pvAtual = calc.maxPV; charState.pvTemp = 0; }
+        if (tipo === 'longo') _descansoLongoAplicar();
         else {
             Object.keys(v.slots).forEach(k => { if (k[0] === 'p') delete v.slots[k]; });
+            delete v.inspBardo;
             recursosDaFicha(calc).forEach(r => { if (r.recarga === 'curto') delete v.usos[r.id]; });
         }
-        _persistirViva(); avisar(tipo === 'longo' ? 'Descanso longo: PV, espaços e usos restaurados.' : 'Descanso curto: usos e espaços de pacto restaurados.');
+        _persistirViva(); avisar(tipo === 'longo' ? 'Descanso longo: PV, espaços e usos restaurados; metade dos dados de vida de volta.' : 'Descanso curto: usos e espaços de pacto restaurados.');
     }
 });

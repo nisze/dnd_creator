@@ -23,6 +23,7 @@ const magiaPorId = (id) => db.magias.find(m => m.id === id);
 const ESCOLA_NOME_PT = { abjuration: 'abjuração', conjuration: 'conjuração', divination: 'adivinhação', enchantment: 'encantamento', evocation: 'evocação', illusion: 'ilusão', necromancy: 'necromancia', transmutation: 'transmutação' };
 const _trMagia = (m) => (m && typeof Idioma !== 'undefined' && Idioma.tr('magias', m.id)) || null;
 const nomeMagia = (m) => { const t = _trMagia(m); return (t && t.nome) || (m && m.nome) || ''; };
+const nomeMagiaPt = (m) => { const t = m && typeof Idioma !== 'undefined' && Idioma.trPt('magias', m.id); return (t && t.nome) || ''; };
 const nomeMagiaTxt = (n) => { const m = magiaPorNome(n); return m ? nomeMagia(m) : n; };
 const escolaMagia = (m) => (_trMagia(m) && ESCOLA_NOME_PT[m.escola]) || m.escola;
 const resumoMagia = (m) => { const t = _trMagia(m) || {}; return [t.tempo_conjuracao || m.tempo_conjuracao, t.alcance || m.alcance, t.duracao || m.duracao].filter(Boolean); };
@@ -107,7 +108,16 @@ function opcoesMagia(cfg) {
 
 // Magias inatas de raça: lidas das características ativas, com o nível em que cada uma passa a valer ("at 3rd level", "No 3º nível").
 const MAGIA_PT_EN = { 'globos de luz': 'Dancing Lights', 'fogo das fadas': 'Faerie Fire', 'escuridão': 'Darkness', 'taumaturgia': 'Thaumaturgy', 'repreensão infernal': 'Hellish Rebuke', 'ilusão menor': 'Minor Illusion', 'falar com animais': 'Speak with Animals', 'mãos mágicas': 'Mage Hand', 'druidismo': 'Druidcraft', 'prestidigitação': 'Prestidigitation' };
-let _regexMagias = null;
+let _regexMagias = null, _regexNomesPt = null;
+// Nomes PT de todas as magias (camada traduzida) -> nome EN, para ler textos raciais em português.
+function regexNomesPt() {
+    if (_regexNomesPt) return _regexNomesPt;
+    const mapa = {};
+    db.magias.forEach(m => { const p = nomeMagiaPt(m); if (p && p !== m.nome) mapa[p] = m.nome; });
+    const nomes = Object.keys(mapa).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    _regexNomesPt = { mapa, re: new RegExp('(?<![\\p{L}])(?:' + (nomes.join('|') || '(?!)') + ')(?![\\p{L}])', 'gu') };
+    return _regexNomesPt;
+}
 function magiasRaciais() {
     if (!charState.raca || !db.magias) return [];
     if (!_regexMagias) _regexMagias = db.magias.map(m => ({ m, re: new RegExp('(^|[^A-Za-z])' + m.nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'i'), simples: !/[ \/\-']/.test(m.nome) })).sort((a, b) => b.m.nome.length - a.m.nome.length);
@@ -115,11 +125,12 @@ function magiasRaciais() {
     nodesAtivos('raca').forEach(node => {
         let t = String(node.descricao_en || node['Descrição'] || node['descrição'] || node.descricao || '');
         Object.keys(MAGIA_PT_EN).forEach(pt => { t = t.replace(new RegExp(pt, 'ig'), MAGIA_PT_EN[pt]); });
+        t = t.replace(regexNomesPt().re, (x) => regexNomesPt().mapa[x] || x);
         if (!/cast|know|learn|cantrip|spell|conhece|conjurar|truque|magia/i.test(t)) return;
         const hab = /(Intelligence|Wisdom|Charisma)(?:,| or)[^.]*?(?:Wisdom|Charisma|Intelligence)[^.]*?(?:choose|escolh)/i.test(t) ? 'Int/Sab/Car (à escolha)' : ((/(Intelligence|Wisdom|Charisma)\s+is\s+your\s+spellcasting/i.exec(t) || /(Inteligência|Sabedoria|Carisma)\s+é\s+a\s+(?:sua\s+)?habilidade/i.exec(t) || [])[1] || '');
         t.split(/(?<=[.!?])\s+|\n/).forEach(frase => {
             if (!/cast|know|learn|cantrip|spell|conhece|conjurar|truque|magia/i.test(frase)) return;
-            let lv = 1; const mm = /(?:at|reach(?:ing)?|starting at|beginning at|upon reaching)\s+(\d+)(?:st|nd|rd|th)\s+level/i.exec(frase) || /no\s+(\d+)º\s+nível/i.exec(frase);
+            let lv = 1; const mm = /(?:at|reach(?:ing)?|starting at|beginning at|upon reaching)\s+(\d+)(?:st|nd|rd|th)\s+level/i.exec(frase) || /(?:\bno|ao alcançar o|ao chegar ao|ao atingir o|a partir do|quando alcança o)\s+(\d+)º\s+nível/i.exec(frase);
             if (mm) lv = parseInt(mm[1], 10);
             let resto = frase;
             _regexMagias.forEach(({ m, re, simples }) => {

@@ -64,7 +64,7 @@ function _htmlPagina1(calc) {
         </div>
         <div class="f-dir">
             <div class="f-heroi"><img class="f-sigilo" src="img/ficha/sigilo.png" alt="">
-                <div class="f-aro"><div class="f-foto${charState.retrato && charState.retrato.startsWith('data:image/png') ? ' recorte' : ''}">${charState.retrato ? `<img src="${charState.retrato}" alt="">` : '<span>Retrato</span>'}</div><button type="button" class="f-foto-ed sem-impressao" onclick="UI.fretratoEditar()">${charState.retrato ? 'Reposicionar foto' : 'Enviar foto'}</button></div>
+                <div class="f-aro"><div class="f-foto${charState.retrato && /^data:image\/(png|webp)/.test(charState.retrato) ? ' recorte' : ''}">${charState.retrato ? `<img src="${charState.retrato}" alt="">` : '<span>Retrato</span>'}</div><button type="button" class="f-foto-ed sem-impressao" onclick="UI.fretratoEditar()">${charState.retrato ? 'Reposicionar foto' : 'Enviar foto'}</button></div>
                 ${orbes}
                 <div class="f-ca"><img src="img/ficha/escudo.png" alt=""><img class="f-ca-miolo" src="img/ficha/escudo_miolo.png" alt=""><b>${calc.caFinal}</b><small>CA</small>${calc.ca.escudoExtra ? `<em class="f-ca-esc">+${calc.ca.escudoExtra.valor} com escudo</em>` : ''}</div>
                 <div class="f-plaq esq"><img src="img/ficha/retangulo_medio_borda.png" alt=""><span class="f-plaq-txt"><b>${_t(calc.deslBase)} m</b><small>Deslocamento</small></span></div>
@@ -101,7 +101,7 @@ function _htmlPagina1(calc) {
 }
 
 function _htmlPaginaMagiasRecursos(calc) {
-    const conjs = conjuracoesDaFicha(calc), espacos = espacosDeMagia(), magias = magiasDaFicha(), recursos = recursosDaFicha(calc), metamagia = metamagiaDaFicha();
+    const conjs = conjuracoesDaFicha(calc), espacos = espacosDeMagia(), magias = magiasDaFicha(!!garantirFolha().magiasTodas), recursos = recursosDaFicha(calc), metamagia = metamagiaDaFicha();
     if (!conjs.length && !magias.length && !recursos.length) return '';
     const grupos = {}; magias.forEach(m => { (grupos[m.nivel] = grupos[m.nivel] || []).push(m); });
     const secoes = Object.keys(grupos).map(Number).sort((a, b) => a - b).map(n => `<div class="f-mg-grupo"><h4>${n === 0 ? 'Truques' : _ord(n) + ' círculo'}</h4><ul>${grupos[n].map(m => `<li><i class="bola ${m.preparada && !m.troca ? 'cheia' : ''}"></i><b>${_t(m.exibir || m.nome)}</b><em>${_t(m.origem)}</em><small>${_t(m.resumo)}</small></li>`).join('')}</ul></div>`).join('');
@@ -116,7 +116,7 @@ function _htmlPaginaMagiasRecursos(calc) {
     <div class="f-caixa">${_tit('Recursos com usos')}${recursos.length ? `<ul class="f-rec">${recursos.map(r => `<li><div><b>${_t(r.nome)}</b><em>${r.recarga === 'curto' ? 'descanso curto' : 'descanso longo'}</em></div><div class="f-rec-cx">${r.ilimitado ? '<span class="f-ate">ilimitado</span>' : _caixas(r.max)}</div>${r.nota ? `<small>${_t(r.nota)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="peq">Nenhum recurso com usos contado automaticamente. Os de subclasse estão nas características.</p>'}</div>
     </div>
     ${metamagia.length ? `<div class="f-caixa">${_tit('Metamagia')}<ul class="f-rec f-meta">${metamagia.map(m => `<li><div><b>${_t(m.nome)}</b></div></li>`).join('')}</ul></div>` : ''}
-    <div class="f-caixa">${_tit('Magias')}${secoes ? `<div class="f-mg-cols">${secoes}</div>` : '<p class="peq">Nenhuma magia escolhida.</p>'}${algumaTroca ? '<p class="peq">Bolinha vazia: marque a lápis as magias preparadas do dia. Bolinha cheia: sempre disponível.</p>' : ''}</div>
+    <div class="f-caixa">${_tit('Magias')}${secoes ? `<div class="f-mg-cols">${secoes}</div>` : '<p class="peq">Nenhuma magia escolhida.</p>'}${algumaTroca ? `<p class="peq">${garantirFolha().magiasTodas ? 'Bolinha cheia: disponível.' : 'Bolinha cheia: sempre disponível.'}</p>` : ''}</div>
 </section>`;
 }
 
@@ -273,7 +273,8 @@ function _htmlOpcoesFinaisFicha() {
     const marcadas = f.tabelas || {}, en = typeof Idioma !== 'undefined' && Idioma.atual === 'en';
     const tabelas = ts.length ? `<b>${en ? 'Tables from your features' : 'Tabelas das suas características'}</b>${ts.map((t, i) => `<label class="aj-opcao"><input type="checkbox" ${marcadas[t.chave] ? 'checked' : ''} onchange="UI.ftabela(${i}, this.checked)"> ${en ? `Include the "${_t(t.titulo)}" table (${_t(t.dado)}, ${t.itens.length} rows) on the sheet, after the features` : `Incluir a tabela "${_t(t.titulo)}" (${_t(t.dado)}, ${t.itens.length} linhas) na ficha, depois das características`}</label>`).join('')}` : '';
     const moedas = `<b>${en ? 'Coins' : 'Moedas'}</b><label class="aj-opcao"><input type="checkbox" ${f.moedasEmBranco ? 'checked' : ''} onchange="UI.fmoedasBranco(this.checked)"> ${en ? 'Leave the coins blank on the sheet (to fill in with pencil); the values stay saved in the character' : 'Deixar as moedas em branco na ficha (para preencher a lápis); os valores continuam salvos no personagem'}</label>`;
-    return `<div id="ficha-opcoes" class="ficha-opcoes sem-impressao">${tabelas}${moedas}</div>`;
+    const magiasOpc = conjuradoresDoPersonagem().some(c => preparoDaFicha(c.idx)) ? `<b>${en ? 'Spells' : 'Magias'}</b><label class="aj-opcao"><input type="checkbox" ${f.magiasTodas ? 'checked' : ''} onchange="UI.fmagiasTodas(this.checked)"> ${en ? 'List every spell you could prepare (to pick the prepared ones in pencil on the paper sheet)' : 'Listar todas as magias que poderia preparar (para marcar as preparadas a lápis na ficha de papel)'}</label>` : '';
+    return `<div id="ficha-opcoes" class="ficha-opcoes sem-impressao">${tabelas}${moedas}${magiasOpc}</div>`;
 }
 
 function htmlPaginasFicha() {
@@ -317,9 +318,12 @@ function _htmlAjusteMagicos() {
 const _ICO_ABA = {
     geral: _svgp('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>'), inventario: _svgp('<path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/>'),
     magicos: _svgp('<path d="M12 3l2.4 5.6 6.1.5-4.6 4 1.4 6-5.3-3.2-5.3 3.2 1.4-6-4.6-4 6.1-.5z"/>'),
+    magias: _svgp('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>'),
     historico: _svgp('<path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/>')
 };
-const _ABAS_FICHA = [['geral', 'Geral'], ['inventario', 'Inventário'], ['magicos', 'Itens mágicos'], ['historico', 'Histórico de níveis']];
+const _ABAS_FICHA = [['geral', 'Geral'], ['magias', 'Magias'], ['inventario', 'Inventário'], ['magicos', 'Itens mágicos'], ['historico', 'Histórico de níveis']];
+// A aba Magias só existe para quem conjura.
+const _abasDaFicha = () => _ABAS_FICHA.filter(a => a[0] !== 'magias' || conjuracoesDaFicha().length);
 
 // Cartão do personagem (como em "Meus personagens"), barra de XP, ações e seções; fica acima da ficha.
 function _htmlLateralFicha() {
@@ -334,7 +338,7 @@ function _htmlLateralFicha() {
         <div class="f-xp" title="Pontos de experiência"><span class="f-xp-barra"><i style="width:${pct}%"></i></span><small>XP ${_numBR(xp ? xp.xp : 0)}${prox ? ' / ' + _numBR(prox) : ''}</small></div>
         <div class="pers-div"></div>
         <div class="acoes"><button type="button" class="abrir${xp && xp.pode ? ' destaque' : ''}" onclick="UI.subirAbrir()">${ICO_PERS.d20}Subir de nível</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.viva()">${ICO_PERS.d20}Ficha ao vivo</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.imprimirFicha()">${ICO_PERS.livro}Imprimir ficha</button><button type="button" class="sec subir" style="--cor:${cor}" onclick="UI.editar(ui.idSalvo)">${ICO_PERS.pena}Editar personagem</button></div></div>
-    <nav class="ficha-nav" aria-label="Seções da ficha">${_ABAS_FICHA.map(([k, r]) => `<button type="button" class="${ui.fichaJanela === k ? 'ativa' : ''}" onclick="UI.fichaAba('${k}')">${_ICO_ABA[k]}${r}</button>`).join('')}</nav>
+    <nav class="ficha-nav" aria-label="Seções da ficha">${_abasDaFicha().map(([k, r]) => `<button type="button" class="${ui.fichaJanela === k ? 'ativa' : ''}" onclick="UI.fichaAba('${k}')">${_ICO_ABA[k]}${r}</button>`).join('')}</nav>
     <div class="ficha-extra"><label class="aj-opcao"><input type="checkbox" ${ui.fichaSemFundo ? 'checked' : ''} onchange="UI.fichaFundo(this.checked)"> Economizar tinta (sem fundo de pergaminho)</label>
     <button type="button" class="sec mini" onclick="UI.qr(ui.idSalvo)">Levar para o celular (QR)</button>
     <button type="button" class="sec mini" onclick="UI.telaPersonagens()">Meus personagens</button></div>`;
@@ -360,6 +364,7 @@ function _htmlPainelFicha(aba) {
         <h4>Itens mágicos</h4><div id="f-aj-magicos">${_htmlAjusteMagicos()}</div>
         <div class="aj-linha"><button type="button" onclick="UI.fichaMagicos()">Adicionar item mágico</button></div>`;
     if (aba === 'historico') return `<h4>Histórico de níveis</h4><div id="f-historico">${htmlHistoricoNiveis()}</div>`;
+    if (aba === 'magias') return `<p class="meta">Prepare as magias do dia e toque numa magia para ver a descrição.</p>${_htmlVivaConjuracao(calcularPersonagem())}`;
 
     return `<p class="meta">Ajuste antes de imprimir; a ficha abaixo é atualizada na hora.</p>
         <h4>Cabeçalho</h4><div class="aj-linha">${campo('jogador', 'Jogador')}${selTend}${campo('xp', 'Pontos de experiência')}</div><p class="meta" id="f-xp-dica">${_t(htmlDicaXP())}</p>
@@ -390,6 +395,7 @@ function htmlTelaFicha() {
 function _persistirFicha() {
     const r = salvarPersonagem((charState.nomePersonagem || '').trim(), ui.idSalvo);
     if (r.erro) avisar(r.erro, true); else ui.idSalvo = r.id;
+    if (typeof mesaSincronizarAtual === 'function') mesaSincronizarAtual();
     const aj = porId('f-aj-itens'); if (aj) aj.innerHTML = _htmlAjusteItens();
     const ajm = porId('f-aj-magicos'); if (ajm) ajm.innerHTML = _htmlAjusteMagicos();
     const lat = porId('ficha-lateral'); if (lat) lat.innerHTML = _htmlLateralFicha();
@@ -454,13 +460,19 @@ function _retDesenhar() {
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.rect(0, 0, RET_VISTA, RET_VISTA); ctx.arc(c, c, c - 3, 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.restore();
     ctx.strokeStyle = '#d8b45c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c, c, c - 3, 0, Math.PI * 2); ctx.stroke();
 }
+// PNG com transparência fica enorme; o WebP guarda o canal alfa em uma fração do tamanho (sem suporte no navegador, volta ao PNG).
+function _codificarRetrato(cv, alfa, q) {
+    if (!alfa) return cv.toDataURL('image/jpeg', q);
+    const w = cv.toDataURL('image/webp', q);
+    return w.startsWith('data:image/webp') ? w : cv.toDataURL('image/png');
+}
 function _retReduzida(img, alfa) {
-    let m = 900, url;
+    let m = 800, url;
     do {
         const k = Math.min(1, m / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
         const ctx = cv.getContext('2d'); if (!alfa) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
-        ctx.drawImage(img, 0, 0, cv.width, cv.height); url = alfa ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.9); m = Math.round(m * 0.75);
-    } while (url.length > 900000 && m > 300);
+        ctx.drawImage(img, 0, 0, cv.width, cv.height); url = _codificarRetrato(cv, alfa, 0.86); m = Math.round(m * 0.75);
+    } while (url.length > 250000 && m > 300);
     return url;
 }
 function _retAbrir(img, pos, orig) {
@@ -521,6 +533,7 @@ Object.assign(UI, {
     fqtdSet(id, v) { const i = charState.inventario.find(x => String(x.id) === String(id)); if (!i) return; i.qtd = Math.max(0, Math.floor(Number(v)) || 0); _persistirFicha(); },
     fmoeda(k, v) { const f = garantirFolha(); if (!(k in f.moedas)) return; f.moedas[k] = Math.max(0, Math.floor(Number(v)) || 0); _persistirFicha(); },
     fmoedasBranco(on) { garantirFolha().moedasEmBranco = !!on; _persistirFicha(); },
+    fmagiasTodas(on) { garantirFolha().magiasTodas = !!on; _persistirFicha(); renderTudo(); },
     ftabela(i, on) { const t = tabelasDaFicha()[i]; if (!t) return; const f = garantirFolha(); f.tabelas = f.tabelas || {}; if (on) f.tabelas[t.chave] = true; else delete f.tabelas[t.chave]; _persistirFicha(); },
     fcampo(k, v) { const f = garantirFolha(); if (!(k in f)) return; f[k] = String(v); if (k === 'historia') f.historiaEditada = true; _persistirFicha(); },
     // Digitando: a caixa cresce com o texto e a ficha se atualiza logo depois de parar de digitar.
@@ -577,7 +590,7 @@ Object.assign(UI, {
     fretratoZoom(v) { if (_ret) { _ret.z = Math.min(RET_ZMAX, Math.max(1, Number(v) || 1)); _retLimitar(); _retDesenhar(); } },
     fretratoAplicar() {
         if (!_ret) return; const cv = document.createElement('canvas'); cv.width = cv.height = RET_SAIDA; _retPintar(cv.getContext('2d'), RET_SAIDA);
-        charState.retrato = _ret.alfa ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.88);
+        charState.retrato = _codificarRetrato(cv, _ret.alfa, 0.86);
         charState.retratoOrig = _ret.orig || _retReduzida(_ret.img, _ret.alfa); charState.retratoPos = { x: +_ret.x.toFixed(2), y: +_ret.y.toFixed(2), z: +_ret.z.toFixed(3) }; _ret = null; _persistirFicha(); renderTudo();
     },
     fretratoCancelar() { _ret = null; const el = porId('f-ret-ed'); if (el) el.innerHTML = ''; },

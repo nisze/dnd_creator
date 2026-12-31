@@ -48,7 +48,7 @@ function linhaOpcao(cat, c, o, i, marcada, limite) {
 // Lista (com agrupamento por círculo para magias). `busca` filtra por nome e descrição.
 function htmlOpcoes(cat, c, opcoes, busca) {
     const limite = limiteDe(c), sels = selecaoDe(cat, c.id); const q = normaliza(busca);
-    const ok = (o) => !q || normaliza(o.nome + ' ' + (o.exibir || '') + ' ' + (o.desc || '') + ' ' + (o.magia ? o.magia.escola : '')).includes(q);
+    const ok = (o) => !q || normaliza(o.nome + ' ' + (o.exibir || '') + ' ' + (o.magia ? nomeMagiaPt(o.magia) : '') + ' ' + (o.desc || '') + ' ' + (o.magia ? o.magia.escola : '')).includes(q);
     const linhas = opcoes.map((o, i) => ({ o, i })).filter(x => ok(x.o));
     if (!linhas.length) return '<p class="vazio">Nenhuma opção encontrada.</p>';
     const marcada = (o) => sels.some(s => mesmaOpcao(o, s));

@@ -46,7 +46,9 @@ async function iniciar() {
         await carregarMagicos();
         ui.tela = 'inicio';
         renderTudo();
+        if (typeof mesasRepublicarTodos === 'function') mesasRepublicarTodos();
         importarDoLink();
+        rotaIniciar();
     } catch (e) { app.innerHTML = `<div class="aviso erro"><b>Erro ao carregar os dados</b>${esc(e.message)}</div>`; }
 }
 
@@ -192,7 +194,7 @@ function renderTudo() {
     renderTopo(); renderAvisosGlobais(); renderEtapas();
     const app = porId('app'), info = porId('painel-info');
     if (ui.tela === 'criacao') { app.classList.remove('cheio'); info.hidden = false; renderInfo(); renderOpcoes(); }
-    else { app.classList.add('cheio'); info.hidden = true; if (ui.tela === 'subir') redesenharEscolhas('painel-opcoes', htmlTelaSubir); else porId('painel-opcoes').innerHTML = ui.tela === 'ficha' ? htmlTelaFicha() : ui.tela === 'viva' ? htmlTelaViva() : ui.tela === 'inicio' ? htmlTelaInicio() : ui.tela === 'consulta' ? htmlTelaConsulta() : ui.tela === 'consulta-talentos' ? htmlTelaConsultaTalentos() : ui.tela === 'consulta-itens' ? htmlTelaConsultaItens() : htmlTelaPersonagens(); }
+    else { app.classList.add('cheio'); info.hidden = true; if (ui.tela === 'subir') redesenharEscolhas('painel-opcoes', htmlTelaSubir); else porId('painel-opcoes').innerHTML = ui.tela === 'ficha' ? htmlTelaFicha() : ui.tela === 'viva' ? htmlTelaViva() : ui.tela === 'mesas' ? htmlTelaMesas() : ui.tela === 'mesa' ? htmlTelaMesa() : ui.tela === 'mestre' ? htmlTelaMestre() : ui.tela === 'inicio' ? htmlTelaInicio() : ui.tela === 'consulta' ? htmlTelaConsulta() : ui.tela === 'consulta-talentos' ? htmlTelaConsultaTalentos() : ui.tela === 'consulta-itens' ? htmlTelaConsultaItens() : htmlTelaPersonagens(); }
     app.classList.toggle('inicio-tela', ui.tela === 'inicio');
     document.documentElement.classList.toggle('tela-viva', ui.tela === 'viva');
     const etapaJanela = ui.tela === 'criacao' && ['raca', 'classe', 'subclasse', 'antecedente'].includes(ETAPAS[ui.etapa].id);
@@ -245,7 +247,7 @@ function htmlTelaInicio() {
     const novo = _svgIni('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M18 8v6M15 11h6"/>', 'ico');
     const grupo = _svgIni('<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 15c3 0 5.5 1.8 5.5 4.5"/>', 'ico');
     return `<div class="inicio"><div class="inicio-caixa"><div class="inicio-orn"><i></i>${_svgIni(_D20_PATH, 'd20-orn')}<i></i></div><h2>D&amp;D 5e</h2><div class="inicio-sublinha"><i></i><span>Regras de 2014</span><i></i></div>
-        <div class="inicio-botoes"><button type="button" class="inicio-primario" onclick="UI.novo()">${novo}<b class="sep"></b><span>Criar personagem</span></button><button type="button" class="sec inicio-sec" onclick="UI.telaPersonagens()">${grupo}<b class="sep"></b><span>Meus personagens${n ? ' (' + n + ')' : ''}</span><em class="seta">&rsaquo;</em></button></div>
+        <div class="inicio-botoes"><button type="button" class="inicio-primario" onclick="UI.novo()">${novo}<b class="sep"></b><span>Criar personagem</span></button><button type="button" class="sec inicio-sec" onclick="UI.telaPersonagens()">${grupo}<b class="sep"></b><span>Meus personagens${n ? ' (' + n + ')' : ''}</span><em class="seta">&rsaquo;</em></button><button type="button" class="sec inicio-sec" onclick="UI.telaMesas()">${grupo}<b class="sep"></b><span>Minhas mesas</span><em class="seta">&rsaquo;</em></button></div>
         ${rasc ? '<p class="inicio-rasc"><button type="button" class="mini" onclick="UI.continuarRascunho()">Continuar criação em andamento</button></p>' : ''}</div></div>`;
 }
 const COR_CLASSE = { barbarian: '#d9533f', bard: '#e07bb0', 'blood-hunter': '#c42b45', warlock: '#a97be0', cleric: '#e6c458', druid: '#72c25f', sorcerer: '#e8703f', fighter: '#c9976a', rogue: '#a3adb8', wizard: '#4fa8e6', monk: '#46c2b8', mystic: '#c993e8', paladin: '#ec92c0', ranger: '#5fae6d', 'rune-scribe': '#6ab0da', artificer: '#e0a145' };
@@ -463,7 +465,9 @@ const UI = {
         if (m.length) { ui.msgs = m; renderRodape(); avisar(m[0], true); irParaPendencia(); return; }
         const r = salvarPersonagem(charState.nomePersonagem.trim(), ui.idSalvo);
         if (r.erro) return avisar(r.erro, true);
-        ui.idSalvo = r.id; limparRascunho(); ui.tela = 'ficha'; renderTudo(); window.scrollTo(0, 0); avisar('Personagem salvo.');
+        ui.idSalvo = r.id; limparRascunho();
+        if (typeof mesaAposSalvar === 'function' && mesaAposSalvar(r.id)) return;
+        ui.tela = 'ficha'; renderTudo(); window.scrollTo(0, 0); avisar('Personagem salvo.');
     },
 
     // lista de personagens
@@ -504,6 +508,7 @@ function novoPersonagemMantendo() { ui.foco = {}; ui.subFixo = null; ui.busca = 
 window.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('idioma-mudou', () => { if (db.racas) renderTudo(); });
     porId('btn-personagens').addEventListener('click', () => UI.telaPersonagens());
+    porId('btn-mesas').addEventListener('click', () => UI.telaMesas());
     porId('btn-consulta').addEventListener('click', () => UI.telaConsulta());
     porId('btn-consulta-talentos').addEventListener('click', () => UI.telaConsultaTalentos());
     porId('btn-consulta-itens').addEventListener('click', () => UI.telaConsultaItens());

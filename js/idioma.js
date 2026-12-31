@@ -135,6 +135,8 @@ const Idioma = (() => {
     // Camadas de conteúdo traduzido (dados/pt/*.json): tr('magias', id) -> objeto pt ou null (usar o inglês).
     function definirCamada(cat, dados) { camadas[cat] = dados || {}; }
     function tr(cat, id) { return atual === 'pt' && camadas[cat] && camadas[cat][id] || null; }
+    // Versão PT da camada independente do idioma atual (para busca e leitura de textos PT).
+    function trPt(cat, id) { return camadas[cat] && camadas[cat][id] || null; }
 
     // Unidades: os dados estão em pés/libras; em pt-BR mostra metros/kg.
     const arred = (n, p) => { const v = Math.round(n / p) * p; return String(+v.toFixed(2)).replace('.', ','); };
@@ -248,7 +250,7 @@ const Idioma = (() => {
 
     return {
         get atual() { return atual; },
-        definir, adicionar, adicionarNos, adicionarTrechos, padrao, t, tr, definirCamada, distancia, peso,
+        definir, adicionar, adicionarNos, adicionarTrechos, padrao, t, tr, definirCamada, trPt, distancia, peso,
         aplicar: aplicarTudo, traduzirTexto
     };
 })();

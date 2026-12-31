@@ -53,9 +53,41 @@ function rotuloDanoMagia(m) {
     const lista = m.dano.map(d => en ? d : d.replace(/[a-z]+/g, w => _TIPO_DANO_MAGIA_PT[w] || w));
     return [(en ? 'Damage ' : 'Dano ') + lista.join(' / ')];
 }
+// Magias que o jogador prepara na ficha (clérigo, druida, paladino, mago...), guardadas em folha.vivo.preparadas[idxClasse].
+// Devolve { opcoes, limite, marcadas } ou null se a classe não prepara magias.
+function preparoDaFicha(idx, calc) {
+    calc = _calcDe(calc);
+    return soClasse(idx, () => {
+        const conj = semMagias(conjuracaoAtual); if (!conj || !conj.habilidade || !conj.preparadas) return null;
+        if (!conj.grimorio && conj.preparacao !== 'preparadas') return null;
+        const cfg = conj.grimorio ? { origem: 'grimorio' } : { lista: conj.lista, min: 1, max: nivelMaxMagia(conj), excluirIds: magiasDaSubclasse(conj).auto };
+        const opcoes = opcoesMagia(cfg).sort((a, b) => a.magia.nivel - b.magia.nivel || a.exibir.localeCompare(b.exibir, 'pt'));
+        const salvas = (((garantirFolha().vivo || {}).preparadas || {})[idx]) || [];
+        const marcadas = opcoes.map(o => o.nome).filter(n => salvas.includes(n));
+        return { idx, classe: nomeCurtoDaClasse(charState.classe), opcoes, limite: qtdPreparadas(conj, calc.atributos), marcadas };
+    });
+}
+// Talento Cartomante (Ás Escondido): uma magia de 1 ação imbuída numa carta, guardada em folha.vivo.asEscondido = { nome, usado }.
+// Livro das Mil Coisas: magia da lista da classe, de círculo que você tem espaço; Unearthed Arcana: magia que você conhece, de círculo até o bônus de proficiência.
+function asEscondidoDaFicha(calc) {
+    calc = _calcDe(calc);
+    let sel = null;
+    ['raca', 'classe', 'antecedente'].forEach(cat => escolhasResolvidas(cat).forEach(({ res }) => res.selecionados.forEach(x => { if (x.talento && /cartomancer/.test(semAcento(x.nome))) sel = x; })));
+    if (!sel) return null;
+    const ua = !!(sel.node && sel.node.ua), vistos = new Set(), opcoes = [];
+    const add = (o) => { if (o.magia.nivel >= 1 && /^1 action$/i.test(o.magia.tempo_conjuracao) && !vistos.has(o.nome)) { vistos.add(o.nome); opcoes.push(o); } };
+    todasClasses().forEach(cl => soClasse(cl.idx, () => {
+        const conj = semMagias(conjuracaoAtual); if (!conj || !conj.habilidade) return;
+        if (ua) ['conhecidas', 'grimorio'].forEach(id => selMagia(id).forEach(s => { const m = s.magia || magiaPorNome(s.nome); if (m && m.nivel <= calc.profBonus) add({ nome: m.nome, exibir: nomeMagia(m), magia: m }); }));
+        else if (conj.lista) opcoesMagia({ lista: conj.lista, min: 1, max: nivelMaxMagia(conj) }).forEach(add);
+    }));
+    opcoes.sort((a, b) => a.magia.nivel - b.magia.nivel || a.exibir.localeCompare(b.exibir, 'pt'));
+    const salvo = (garantirFolha().vivo || {}).asEscondido;
+    return { ua, opcoes, atual: salvo && opcoes.some(o => o.nome === salvo.nome) ? salvo : null };
+}
 // Magias do personagem para a ficha: { nome, nivel (0 = truque), origem, preparada, troca, resumo }.
 // `troca`: magia que muda a cada descanso longo (grimório e preparadas); na ficha impressa a bolinha fica vazia para marcar a lápis.
-function magiasDaFicha() {
+function magiasDaFicha(todas) {
     const out = [], vistos = new Set(), multi = todasClasses().length > 1;
     const add = (nome, origem, preparada, troca) => {
         const m = magiaPorNome(nome); const k = String(nome).toLowerCase(); if (vistos.has(k)) { if (preparada) { const e = out.find(x => x.chave === k); if (e) { e.preparada = true; if (!troca) e.troca = false; } } return; } vistos.add(k);
@@ -70,7 +102,8 @@ function magiasDaFicha() {
         nomes('conhecidas').forEach(n => add(n, rot('Conhecida'), true));
         nomes('segredos').forEach(n => add(n, rot('Segredo Mágico'), true));
         nomes('grimorio').forEach(n => add(n, rot('Grimório'), false, true));
-        nomes('preparadas').forEach(n => add(n, rot('Preparada'), true, true));
+        const pr = preparoDaFicha(cl.idx); if (pr) pr.marcadas.forEach(n => add(n, rot('Preparada'), true, true));
+        if (todas && pr) pr.opcoes.forEach(o => add(o.nome, rot('Preparada'), false, true));
         if (conj.subId && db.conjuracao.magias_de_subclasse) magiasDaSubclasse(conj).auto.forEach(i => { const m = magiaPorId(i); if (m) add(m.nome, rot('Sempre preparada'), true); });
         Object.keys(ARCANUM).forEach(lv => nomes('arcana-' + lv).forEach(n => add(n, rot('Arcana Mística'), true)));
     }));
@@ -80,6 +113,7 @@ function magiasDaFicha() {
         if (!res.nodeOrigem || !res.nodeOrigem.magias || /^MAGIA-/.test(String(c.id))) return;
         res.selecionados.forEach(s => { if (s.magia) add(s.nome, rot, true); });
     }));
+    const as = asEscondidoDaFicha(); if (as && as.atual && !as.atual.usado) add(as.atual.nome, 'Ás Escondido', true, true);
     return out.sort((a, b) => a.nivel - b.nivel || a.exibir.localeCompare(b.exibir, 'pt'));
 }
 
